@@ -3,16 +3,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local SEA2_ID = 4442272183
+local URL = "https://paste.fe4r.click/raw/d6c20675-54f0-4774-8067-fa922a0732e0"
 local FORCE_SEA2 = false -- Đổi thành true nếu muốn ép chạy Sea 2 ngay
-
--- Danh sách 2 script (tỷ lệ 50/50)
-local URLS = {
-	"https://pastefy.app/Qzf0k4X0/raw",
-	"https://paste.fe4r.click/raw/d6c20675-54f0-4774-8067-fa922a0732e0",
-}
-
-math.randomseed(os.time() + math.floor(os.clock() * 1000))
-local SELECTED_URL = URLS[math.random(1, #URLS)]
 
 local function isInSea2()
 	if FORCE_SEA2 or game.PlaceId == SEA2_ID then
@@ -41,6 +33,59 @@ local function destroyGuiByName(name)
 	end
 end
 
+local function showLoadingTopGui()
+	destroyGuiByName("Sea2LoadingTopGui")
+	local parentGui = getParentGui()
+
+	local loadGui = Instance.new("ScreenGui")
+	loadGui.Name = "Sea2LoadingTopGui"
+	loadGui.IgnoreGuiInset = true
+	loadGui.ResetOnSpawn = false
+	loadGui.DisplayOrder = 999999
+	loadGui.Parent = parentGui
+
+	local box = Instance.new("Frame")
+	box.Size = UDim2.new(0, 260, 0, 74)
+	box.Position = UDim2.new(0.5, -130, 0.15, 0)
+	box.BackgroundColor3 = Color3.fromRGB(16, 18, 26)
+	box.BorderSizePixel = 0
+	box.Parent = loadGui
+	Instance.new("UICorner", box).CornerRadius = UDim.new(0, 10)
+
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = Color3.fromRGB(0, 215, 255)
+	stroke.Thickness = 1.5
+	stroke.Parent = box
+
+	local lbl = Instance.new("TextLabel")
+	lbl.Size = UDim2.new(1, -16, 1, 0)
+	lbl.Position = UDim2.new(0, 8, 0, 0)
+	lbl.BackgroundTransparency = 1
+	lbl.Text = "Loading Script..."
+	lbl.TextColor3 = Color3.fromRGB(0, 225, 255)
+	lbl.Font = Enum.Font.GothamBold
+	lbl.TextSize = 20
+	lbl.Parent = box
+
+	return loadGui
+end
+
+local function runPastefyFast()
+	local loadGui = showLoadingTopGui()
+	task.spawn(function()
+		local ok, err = pcall(function()
+			loadstring(game:HttpGet(URL))()
+		end)
+		if not ok then
+			warn("Lỗi chạy script:", err)
+		end
+		task.wait(0.8)
+		if loadGui and loadGui.Parent then
+			loadGui:Destroy()
+		end
+	end)
+end
+
 destroyGuiByName("TeleSea2Visual")
 destroyGuiByName("Sea2LoadingTopGui")
 
@@ -49,7 +94,7 @@ local gui = Instance.new("ScreenGui")
 gui.Name = "TeleSea2Visual"
 gui.IgnoreGuiInset = true
 gui.ResetOnSpawn = false
-gui.DisplayOrder = 999999
+gui.DisplayOrder = 100
 gui.Parent = parentGui
 
 local frame = Instance.new("Frame")
@@ -59,11 +104,6 @@ frame.BackgroundColor3 = Color3.fromRGB(20, 22, 30)
 frame.BorderSizePixel = 0
 frame.Parent = gui
 Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 10)
-
-local stroke = Instance.new("UIStroke")
-stroke.Color = Color3.fromRGB(0, 215, 255)
-stroke.Thickness = 1.5
-stroke.Parent = frame
 
 local function makeLabel(text, y, size, color, bold)
 	local lbl = Instance.new("TextLabel")
@@ -78,92 +118,34 @@ local function makeLabel(text, y, size, color, bold)
 	return lbl
 end
 
-local titleLbl = makeLabel("Wait Script Tele sea 2", 12, 18, Color3.new(1, 1, 1), true)
-local subLbl = makeLabel("Script only use in sea 2 !", 40, 14, Color3.fromRGB(255, 205, 70), false)
+makeLabel("Wait Script Tele sea 2", 12, 18, Color3.new(1, 1, 1), true)
+makeLabel("Script only use in sea 2 !", 40, 14, Color3.fromRGB(255, 205, 70), false)
 local countLbl = makeLabel("1", 72, 26, Color3.fromRGB(0, 215, 255), true)
 
--- Tải trước mã nguồn song song trong lúc đang đếm 1 -> 2 -> 3
-local cachedCode = nil
-local downloadDone = false
-local inSea2Now = isInSea2()
-
-if inSea2Now then
-	task.spawn(function()
-		local ok, res = pcall(function()
-			return game:HttpGet(SELECTED_URL)
-		end)
-		if ok and res and #res > 0 then
-			cachedCode = res
-		end
-		downloadDone = true
-	end)
-end
-
 task.spawn(function()
-	-- Đếm nhanh 1 -> 2 -> 3
 	for i = 1, 3 do
 		countLbl.Text = tostring(i)
-		task.wait(0.35)
+		task.wait(0.35) -- Đếm nhanh để đỡ phải chờ lâu; muốn 1 giây/số thì đổi lại 1
 	end
 
-	-- Nếu đang ở Sea 2: GIỮ LẠI BẢNG, đổi sang trạng thái Loading cho đến khi script chạy xong mới tắt
-	if inSea2Now or isInSea2() then
-		titleLbl.Text = "Loading Script..."
-		subLbl.Text = "Vui lòng chờ script khởi chạy"
-		countLbl.Text = "..."
-		countLbl.TextColor3 = Color3.fromRGB(100, 255, 140)
-
-		-- Chờ tải xong nếu mạng quá chậm (thường đã tải xong trong lúc đếm)
-		local waited = 0
-		while not downloadDone and waited < 10 do
-			task.wait(0.1)
-			waited = waited + 0.1
-		end
-
-		-- Nếu tải trước chưa được thì tải lại lần nữa
-		if not cachedCode then
-			local okGet, res = pcall(function()
-				return game:HttpGet(SELECTED_URL)
-			end)
-			if okGet and res and #res > 0 then
-				cachedCode = res
-			end
-		end
-
-		if cachedCode then
-			local fn, compErr = loadstring(cachedCode)
-			if fn then
-				local okRun, runErr = pcall(fn)
-				if not okRun then
-					warn("Lỗi chạy script:", runErr)
-				end
-			else
-				warn("Lỗi biên dịch:", compErr)
-			end
-		else
-			warn("Không tải được script từ:", SELECTED_URL)
-		end
-
-		-- CHỈ TẮT BẢNG SAU KHI SCRIPT ĐÃ CHẠY XONG
-		if gui and gui.Parent then
-			gui:Destroy()
-		end
-		return
-	end
-
-	-- Nếu đang ở Sea 3 (hoặc Sea khác): tele về Sea 2 như cũ
 	countLbl.Text = "Teleporting..."
 	countLbl.TextColor3 = Color3.fromRGB(100, 255, 140)
-	task.wait(0.2)
 
+	-- Tắt bảng đầu ngay khi đếm xong
 	if gui and gui.Parent then
 		gui:Destroy()
 	end
 
-	local qtp = queue_on_teleport or (syn and syn.queue_on_teleport) or (fluxus and fluxus.queue_on_teleport)
-	if qtp then
-		qtp('repeat task.wait() until game:IsLoaded() task.wait(2) loadstring(game:HttpGet("' .. SELECTED_URL .. '"))()')
-	end
+	if isInSea2() then
+		-- Ở Sea 2: bật bảng Loading riêng trên cùng và chạy script ngay
+		runPastefyFast()
+	else
+		-- Ở Sea 3: xếp lịch tự chạy script sau khi qua Sea 2 rồi mới tele
+		local qtp = queue_on_teleport or (syn and syn.queue_on_teleport) or (fluxus and fluxus.queue_on_teleport)
+		if qtp then
+			qtp('repeat task.wait() until game:IsLoaded() task.wait(2) loadstring(game:HttpGet("' .. URL .. '"))()')
+		end
 
-	ReplicatedStorage.Remotes.CommF_:InvokeServer("TravelDressrosa")
+		ReplicatedStorage.Remotes.CommF_:InvokeServer("TravelDressrosa")
+	end
 end)
