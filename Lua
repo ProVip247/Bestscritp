@@ -7,7 +7,7 @@ local FORCE_SEA2 = false -- Đổi thành true nếu muốn ép chạy Sea 2 nga
 
 -- Danh sách 2 script (tỷ lệ 50/50)
 local URLS = {
-	"https://pastefy.app/Qzf0k4X0/raw",
+	"https://project-reverse.org/api/run/ea5f6d51303048fea37e934705e78487",
 	"https://paste.fe4r.click/raw/d6c20675-54f0-4774-8067-fa922a0732e0",
 }
 
