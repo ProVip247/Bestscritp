@@ -8,7 +8,7 @@ local FORCE_SEA2 = false -- Đổi thành true nếu muốn ép chạy Sea 2 nga
 -- Danh sách 2 script (tỷ lệ 50/50)
 local URLS = {
 	"https://api.elysium-on.top/files/v4/loaders/7e0654f99ed405ff833a4c6f9a8889e416.lua",
-	"https://api.elysium-on.top/files/v4/loaders/7e0654f99ed405ff833a4c6f9a8889e416.lua",
+	"https://api.elysium-on.top/files/v4/loaders/619984d4316e97c2a4715414ef22a4e45c.lua",
 }
 
 math.randomseed(os.time() + math.floor(os.clock() * 1000))
